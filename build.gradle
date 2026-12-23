@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'com.cleanroommc.cleanroomgradle'
     id 'com.cleanroommc.conventions' version '1.4.0'
+    id 'com.gradleup.shadow' version '8.3.5'
 }
 
 group = root_package
@@ -35,6 +36,7 @@ conventions {
 }
 
 repositories {
+    mavenCentral()
     exclusiveContent {
         forRepository {
             maven {
@@ -59,6 +61,11 @@ repositories {
     }
 }
 
+configurations {
+    shade
+    implementation.extendsFrom shade
+}
+
 dependencies {
     implementation cleanroom.userdev(cleanroom_version) {
         accessTransformers.from(accessTransformerNames.collect { "src/main/resources/META-INF/$it" })
@@ -68,6 +75,9 @@ dependencies {
     } else {
         runtimeOnly 'mezz:jei:4.36.1:dev'
     }
+    shade "party.iroiro.luajava:luajava:${luajava_version}"
+    shade "party.iroiro.luajava:luajit:${luajava_version}"
+    shade "party.iroiro.luajava:luajit-platform:${luajava_version}:natives-desktop"
 }
 
 cleanroom {
@@ -93,6 +103,7 @@ tokenEnvoy {
 }
 
 jar {
+    archiveClassifier.set('slim')
     manifest {
         if (accessTransformerNames) {
             attributes 'FMLAT': accessTransformerNames.join(' ')
@@ -105,6 +116,15 @@ jar {
         }
     }
 }
+
+shadowJar {
+    archiveClassifier.set('')
+    configurations = [project.configurations.shade]
+    // Jangan relocate party.iroiro.luajava karena memuat native library JNI
+    manifest.from(jar.manifest)
+}
+
+assemble.dependsOn shadowJar
 
 tasks.withType(Checkstyle).configureEach {
     enabled = enable_checkstyle.toBoolean()
